@@ -234,8 +234,8 @@ def main():
         root.iconphoto(True, image)
 
     for icon_file, setter in (
-        ("app.ico", lambda path: root.iconbitmap(path)),
-        ("app.png", set_png_icon),
+        ("m.ico", lambda path: root.iconbitmap(path)),
+        ("m.png", set_png_icon),
     ):
         try:
             path = resource_path(icon_file)

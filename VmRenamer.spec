@@ -5,7 +5,7 @@ a = Analysis(
     ['VmRenamer.py'],
     pathex=[],
     binaries=[],
-    datas=[('app.ico', '.'), ('app.png', '.')],
+    datas=[('m.ico', '.'), ('m.png', '.')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
@@ -35,5 +35,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['app.ico'],
+    icon=['m.ico'],
 )
