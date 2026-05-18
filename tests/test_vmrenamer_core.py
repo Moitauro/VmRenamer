@@ -8,6 +8,7 @@ from vmrenamer_core import (
     build_plan,
     cleanup_folder,
     process_vm_folder,
+    write_operation_log,
 )
 
 
@@ -66,6 +67,7 @@ class VmRenamerCoreTests(unittest.TestCase):
             (root / "a.scoreboard").write_text("score", encoding="utf-8")
             folder = root / "cache"
             folder.mkdir()
+            (folder / "nested.txt").write_text("nested", encoding="utf-8")
 
             result = cleanup_folder(
                 root,
@@ -74,8 +76,30 @@ class VmRenamerCoreTests(unittest.TestCase):
 
             self.assertEqual(len(result.deleted_files), 2)
             self.assertEqual(len(result.deleted_folders), 1)
+            self.assertEqual(result.deleted_folder_files, 1)
             self.assertFalse((root / "a.log").exists())
             self.assertFalse(folder.exists())
+
+    def test_log_reports_final_copied_files_after_cleanup(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "OldVM"
+            root.mkdir()
+            (root / "OldVM.vmx").write_text("OldVM", encoding="utf-8")
+            (root / "OldVM.log").write_text("log", encoding="utf-8")
+            cache = root / "cache"
+            cache.mkdir()
+            (cache / "temp.bin").write_text("temp", encoding="utf-8")
+
+            operation = process_vm_folder(root, "NewVM", "create")
+            cleanup = cleanup_folder(
+                operation.target,
+                CleanupSelection(delete_logs=True, folders=["cache"]),
+            )
+            log = write_operation_log(operation, cleanup).read_text(encoding="utf-8")
+
+            self.assertIn("Copied files after cleanup: 1", log)
+            self.assertIn("Copied files before cleanup: 3", log)
+            self.assertIn("Files removed inside cleanup folders: 1", log)
 
 
 if __name__ == "__main__":

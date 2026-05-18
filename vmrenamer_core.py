@@ -51,6 +51,7 @@ class CleanupSelection:
 class CleanupResult:
     deleted_files: list[Path] = field(default_factory=list)
     deleted_folders: list[Path] = field(default_factory=list)
+    deleted_folder_files: int = 0
     failures: list[str] = field(default_factory=list)
 
 
@@ -239,6 +240,7 @@ def cleanup_folder(folder_path: str | Path, selection: CleanupSelection) -> Clea
 
     for path in folders:
         try:
+            result.deleted_folder_files += sum(1 for child in path.rglob("*") if child.is_file())
             shutil.rmtree(path)
             result.deleted_folders.append(path)
         except OSError as exc:
@@ -249,6 +251,11 @@ def cleanup_folder(folder_path: str | Path, selection: CleanupSelection) -> Clea
 
 def write_operation_log(result: OperationResult, cleanup: CleanupResult | None = None) -> Path:
     log_path = result.target / LOG_FILE_NAME
+    cleanup_file_count = 0
+    if cleanup:
+        cleanup_file_count = len(cleanup.deleted_files) + cleanup.deleted_folder_files
+
+    final_copied = max(0, len(result.copied) - cleanup_file_count)
     lines = [
         f"VmRenamer {APP_VERSION}",
         f"Timestamp: {datetime.now().isoformat(timespec='seconds')}",
@@ -258,7 +265,8 @@ def write_operation_log(result: OperationResult, cleanup: CleanupResult | None =
         f"Old name: {result.old_name}",
         f"New name: {result.new_name}",
         "",
-        f"Copied files: {len(result.copied)}",
+        f"Copied files after cleanup: {final_copied}",
+        f"Copied files before cleanup: {len(result.copied)}",
         f"Renamed paths: {len(result.renamed)}",
         f"Updated VM text files: {len(result.updated_text)}",
         f"Skipped binary/non-UTF-8 VM files: {len(result.skipped_text)}",
@@ -275,6 +283,7 @@ def write_operation_log(result: OperationResult, cleanup: CleanupResult | None =
                 "",
                 f"Deleted cleanup files: {len(cleanup.deleted_files)}",
                 f"Deleted cleanup folders: {len(cleanup.deleted_folders)}",
+                f"Files removed inside cleanup folders: {cleanup.deleted_folder_files}",
             ]
         )
         if cleanup.failures:
